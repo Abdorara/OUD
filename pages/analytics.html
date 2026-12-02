@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إحصائيات المنصة | عضد</title>
+
+    <style>
+        :root {
+            --green-dark: #073b3a;
+            --green: #164f49;
+            --green-light: #e8efed;
+            --gold: #d6ad45;
+            --background: #f4f7f6;
+            --white: #ffffff;
+            --text: #263b38;
+            --muted: #6c7d79;
+            --border: #dce5e2;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        header {
+            background: var(--green-dark);
+            color: white;
+            padding: 20px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 22px;
+        }
+
+        .header-button {
+            border: none;
+            background: var(--gold);
+            color: var(--green-dark);
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+            transition: opacity 0.2s;
+        }
+
+        .header-button:hover {
+            opacity: 0.9;
+        }
+
+        main {
+            max-width: 1180px;
+            margin: 28px auto;
+            padding: 0 18px 40px;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .intro h2 {
+            color: var(--green-dark);
+            margin: 0 0 6px;
+            font-size: 22px;
+        }
+
+        .intro p {
+            color: var(--muted);
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .filter-group {
+            display: flex;
+            background: var(--white);
+            padding: 5px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            gap: 4px;
+        }
+
+        .filter-btn {
+            border: none;
+            background: transparent;
+            color: var(--text);
+            padding: 8px 14px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover {
+            background: var(--green-light);
+        }
+
+        .filter-btn.active {
+            background: var(--green-dark);
+            color: var(--white);
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 12px 16px;
+            border-radius: 9px;
+            background: var(--green-light);
+            color: var(--green-dark);
+            margin-bottom: 22px;
+            font-size: 13px;
+        }
+
+        .status-bar.error {
+            background: #fdebea;
+            color: #a52a2a;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--white);
+            padding: 22px;
+            border-radius: 13px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+            border-top: 4px solid var(--gold);
+        }
+
+        .stat-card h3 {
+            color: var(--muted);
+            font-size: 14px;
+            margin: 0 0 12px;
+            font-weight: 600;
+        }
+
+        .stat-number {
+            color: var(--green-dark);
+            font-size: 28px;
+            font-weight: bold;
+            direction: ltr;
+            text-align: right;
+        }
+
+        .stat-sub {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 6px;
+        }
+
+        .card {
+            background: var(--white);
+            padding: 24px;
+            border-radius: 13px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+            margin-bottom: 24px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .card-header h3 {
+            color: var(--green-dark);
+            margin: 0;
+            font-size: 17px;
+        }
+
+        .period-badge {
+            background: var(--green-light);
+            color: var(--green-dark);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .chart {
+            min-height: 240px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 8px;
+            border-bottom: 1px solid var(--border);
+            padding: 15px 6px 0;
+            overflow-x: auto;
+        }
+
+        .bar-item {
+            flex: 1;
+            min-width: 28px;
+            max-width: 55px;
+            height: 215px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 6px;
+            cursor: default;
+        }
+
+        .bar-value {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--green-dark);
+        }
+
+        .bar {
+            width: 65%;
+            min-height: 4px;
+            background: linear-gradient(180deg, var(--green) 0%, var(--green-dark) 100%);
+            border-radius: 6px 6px 0 0;
+            transition: height 0.35s ease, background 0.2s;
+        }
+
+        .bar-item:hover .bar {
+            background: var(--gold);
+        }
+
+        .bar-date {
+            font-size: 10px;
+            color: var(--muted);
+            white-space: nowrap;
+            direction: ltr;
+            padding-bottom: 6px;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 20px;
+        }
+
+        .data-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .data-list li {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 12px 0;
+            border-bottom: 1px solid #eef2f1;
+        }
+
+        .data-list li:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .row-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+        }
+
+        .row-count {
+            font-weight: bold;
+            color: var(--green-dark);
+            white-space: nowrap;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: #eef2f1;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--gold);
+            border-radius: 4px;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            margin: 28px 0 18px;
+        }
+
+        .refresh-button {
+            background: var(--green-dark);
+            color: white;
+            border: none;
+            padding: 12px 26px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .refresh-button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .note {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.7;
+            text-align: center;
+            max-width: 780px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 900px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            header {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>📊 إحصائيات منصة عضد</h1>
+        <button type="button" class="header-button" id="backButton">
+            ↩ العودة إلى لوحة الإدارة
+        </button>
+    </header>
+
+    <main>
+        <div class="top-bar">
+            <section class="intro">
+                <h2>لوحة متابعة الأداء والزوار</h2>
+                <p>تحليل حركة الزوار، الجلسات، وأكثر الصفحات تفاعلاً عبر المنصة.</p>
+            </section>
+
+            <div class="filter-group" id="filterGroup">
+                <button type="button" class="filter-btn" data-days="7">آخر 7 أيام</button>
+                <button type="button" class="filter-btn active" data-days="14">آخر 14 يوماً</button>
+                <button type="button" class="filter-btn" data-days="30">آخر 30 يوماً</button>
+                <button type="button" class="filter-btn" data-days="0">الكل</button>
+            </div>
+        </div>
+
+        <div id="statusBar" class="status-bar">
+            <span id="statusText">جارٍ التحقق من صلاحية الدخول...</span>
+            <span id="lastUpdated"></span>
+        </div>
+
+        <section class="stats-grid">
+            <div class="stat-card">
+                <h3>👥 إجمالي الزوار</h3>
+                <div class="stat-number" id="visitors">—</div>
+                <div class="stat-sub">المستخدمون المميزون</div>
+            </div>
+
+            <div class="stat-card">
+                <h3>🔄 إجمالي الزيارات</h3>
+                <div class="stat-number" id="visits">—</div>
+                <div class="stat-sub">جلسات التصفح المسجلة</div>
+            </div>
+
+            <div class="stat-card">
+                <h3>📄 مشاهدات الصفحات</h3>
+                <div class="stat-number" id="pageViews">—</div>
+                <div class="stat-sub">إجمالي الصفحات المعروضة</div>
+            </div>
+
+            <div class="stat-card">
+                <h3>⏱️ متوسط مدة الجلسة</h3>
+                <div class="stat-number" id="avgDuration">—</div>
+                <div class="stat-sub">معدل بقاء الزائر</div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-header">
+                <h3>📈 الزيارات اليومية</h3>
+                <span class="period-badge" id="periodBadge">آخر 14 يوماً</span>
+            </div>
+            <div id="chart" class="chart"></div>
+        </section>
+
+        <section class="details-grid">
+            <div class="card">
+                <div class="card-header">
+                    <h3>🔥 أكثر الصفحات زيارة</h3>
+                </div>
+                <ul class="data-list" id="topPagesList"></ul>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>🌐 مصادر الزيارات</h3>
+                </div>
+                <ul class="data-list" id="sourcesList"></ul>
+            </div>
+        </section>
+
+        <div class="actions">
+            <button type="button" class="refresh-button" id="refreshButton">
+                🔄 تحديث الإحصائيات الآن
+            </button>
+        </div>
+
+        <p class="note">
+            مصدر البيانات: Google Analytics 4. يمثل عدد الزوار تقديراً للمستخدمين المميزين حسب معرّفات المتصفح أو الجهاز.
+        </p>
+    </main>
+
+    <script type="module">
+        import { db, auth } from "../js/firebase.js";
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+        import { doc, getDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+
+        const WORKER_URL = "https://oud-analytics-api.mortetkhedidja.workers.dev/";
+
+        const statusBar = document.getElementById("statusBar");
+        const statusText = document.getElementById("statusText");
+        const lastUpdated = document.getElementById("lastUpdated");
+        const visitorsEl = document.getElementById("visitors");
+        const visitsEl = document.getElementById("visits");
+        const pageViewsEl = document.getElementById("pageViews");
+        const avgDurationEl = document.getElementById("avgDuration");
+        const chartEl = document.getElementById("chart");
+        const periodBadge = document.getElementById("periodBadge");
+        const topPagesList = document.getElementById("topPagesList");
+        const sourcesList = document.getElementById("sourcesList");
+        const refreshButton = document.getElementById("refreshButton");
+
+        const numberFormat = new Intl.NumberFormat("en-US");
+        let selectedDays = 14;
+
+        const PERIOD_LABELS = {
+            7: "آخر 7 أيام",
+            14: "آخر 14 يوماً",
+            30: "آخر 30 يوماً",
+            0: "منذ بداية التشغيل"
+        };
+
+        const PAGE_LABELS = {
+            "/": "الصفحة الرئيسية للمنصة",
+            "/index.html": "الصفحة الرئيسية للمنصة",
+            "/pages/login.html": "صفحة تسجيل الدخول",
+            "/pages/admin.html": "لوحة الإدارة",
+            "/pages/participants.html": "صفحة المشاركين",
+            "/pages/volunter.html": "صفحة المتطوعين"
+        };
+
+        const SOURCE_LABELS = {
+            "Direct": "زيارة مباشرة",
+            "AI Assistant": "مساعدات الذكاء الاصطناعي (AI)",
+            "Organic Search": "بحث Google ومحركات البحث",
+            "Organic Social": "منصات التواصل الاجتماعي",
+            "Referral": "مواقع خارجية محيلة",
+            "Unassigned": "غير مصنف"
+        };
+
+        function showStatus(message, isError = false) {
+            statusText.textContent = message;
+            statusBar.classList.toggle("error", isError);
+        }
+
+        function formatDate(dateValue) {
+            const value = String(dateValue || "");
+            if (/^\d{8}$/.test(value)) {
+                return `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`;
+            }
+            return value;
+        }
+
+        function formatDuration(seconds) {
+            const sec = Number(seconds || 0);
+            const mins = Math.floor(sec / 60);
+            const remSec = sec % 60;
+            return `${mins}m ${String(remSec).padStart(2, "0")}s`;
+        }
+
+        function getPageTitle(path) {
+            if (PAGE_LABELS[path]) return PAGE_LABELS[path];
+
+            const cleanName = path
+                .split("/")
+                .filter(Boolean)
+                .pop()
+                ?.replace(/\.html$/i, "")
+                ?.replace(/[-_]/g, " ");
+
+            return cleanName ? `صفحة ${cleanName}` : "صفحة غير مسماة";
+        }
+
+        function renderChart(dailyVisits) {
+            chartEl.replaceChildren();
+
+            if (!Array.isArray(dailyVisits) || dailyVisits.length === 0) {
+                chartEl.textContent = "لا توجد زيارات مسجلة خلال هذه الفترة.";
+                return;
+            }
+
+            const values = dailyVisits.map(item => ({
+                date: formatDate(item.date),
+                visits: Number(item.visits || 0)
+            }));
+
+            const maxValue = Math.max(...values.map(v => v.visits), 1);
+
+            values.forEach(item => {
+                const barItem = document.createElement("div");
+                barItem.className = "bar-item";
+                barItem.title = `التاريخ: ${item.date} | الزيارات: ${numberFormat.format(item.visits)}`;
+
+                const valueLabel = document.createElement("div");
+                valueLabel.className = "bar-value";
+                valueLabel.textContent = numberFormat.format(item.visits);
+
+                const bar = document.createElement("div");
+                bar.className = "bar";
+                bar.style.height = `${Math.max((item.visits / maxValue) * 155, 4)}px`;
+
+                const dateLabel = document.createElement("div");
+                dateLabel.className = "bar-date";
+                dateLabel.textContent = item.date.slice(5);
+
+                barItem.append(valueLabel, bar, dateLabel);
+                chartEl.appendChild(barItem);
+            });
+        }
+
+        function renderTopPages(pages) {
+    topPagesList.replaceChildren();
+
+    if (!Array.isArray(pages) || pages.length === 0) {
+        topPagesList.innerHTML = "<li>لا توجد بيانات صفحات متاحة.</li>";
+        return;
+    }
+
+    // دمج المشاهدات للصفحات التي تشترك في نفس العنوان العربي
+    const groupedMap = new Map();
+
+    pages.forEach(page => {
+        const title = getPageTitle(page.path);
+        const views = Number(page.views || 0);
+        const current = groupedMap.get(title) || { title, views: 0, paths: [] };
+
+        current.views += views;
+        if (!current.paths.includes(page.path)) {
+            current.paths.push(page.path);
+        }
+
+        groupedMap.set(title, current);
+    });
+
+    const groupedPages = Array.from(groupedMap.values())
+        .sort((a, b) => b.views - a.views);
+
+    const maxViews = Math.max(...groupedPages.map(p => p.views), 1);
+
+    groupedPages.forEach(item => {
+        const li = document.createElement("li");
+        const pct = Math.round((item.views / maxViews) * 100);
+
+        li.innerHTML = `
+            <div class="row-top">
+                <span title="المسارات: ${item.paths.join(" ، ")}">
+                    <strong>${item.title}</strong>
+                </span>
+                <span class="row-count">${numberFormat.format(item.views)} مشاهدة</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" style="width: ${pct}%"></div>
+            </div>
+        `;
+        topPagesList.appendChild(li);
+    });
+}
+
+        function renderSources(sources) {
+            sourcesList.replaceChildren();
+
+            if (!Array.isArray(sources) || sources.length === 0) {
+                sourcesList.innerHTML = "<li>لا توجد بيانات مصادر متاحة.</li>";
+                return;
+            }
+
+            const totalVisits = sources.reduce((sum, s) => sum + s.visits, 0) || 1;
+
+            sources.forEach(src => {
+                const li = document.createElement("li");
+                const rawPct = (src.visits / totalVisits) * 100;
+                const pctBar = Math.round(rawPct);
+                const pctText = src.visits > 0 && pctBar === 0 ? "أقل من 1%" : `${pctBar}%`;
+                const label = SOURCE_LABELS[src.source] || src.source;
+
+                li.innerHTML = `
+                    <div class="row-top">
+                        <span>${label}</span>
+                        <span class="row-count">${numberFormat.format(src.visits)} (${pctText})</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" style="width: ${pctBar}%"></div>
+                    </div>
+                `;
+                sourcesList.appendChild(li);
+            });
+        }
+
+        async function loadAnalytics() {
+            refreshButton.disabled = true;
+            showStatus("جارٍ تحديث البيانات من Google Analytics...");
+
+            try {
+                const user = auth.currentUser;
+                if (!user) throw new Error("انتهت جلسة الدخول. يرجى تسجيل الدخول مجددًا.");
+
+                const token = await user.getIdToken();
+                const requestUrl = `${WORKER_URL}?days=${selectedDays}`;
+
+                const response = await fetch(requestUrl, {
+                    method: "GET",
+                    headers: { "Authorization": "Bearer " + token }
+                });
+
+                const result = await response.json();
+                if (!response.ok || !result.success) {
+                    throw new Error(result.error || "تعذر جلب بيانات الإحصائيات.");
+                }
+
+                const totals = result.totals || {};
+                visitorsEl.textContent = numberFormat.format(Number(totals.visitors || 0));
+                visitsEl.textContent = numberFormat.format(Number(totals.visits || 0));
+                pageViewsEl.textContent = numberFormat.format(Number(totals.pageViews || 0));
+                avgDurationEl.textContent = formatDuration(totals.avgDurationSec);
+
+                periodBadge.textContent = PERIOD_LABELS[selectedDays] || "";
+
+                renderChart(result.dailyVisits);
+                renderTopPages(result.topPages);
+                renderSources(result.trafficSources);
+
+                const now = new Date();
+                lastUpdated.textContent = `آخر تحديث: ${now.toLocaleTimeString("ar-DZ", {
+                    hour: "2-digit", minute: "2-digit",hour12: false
+                })}`;
+                showStatus("تم تحميل الإحصائيات بنجاح.");
+
+            } catch (error) {
+                showStatus(error.message || "حدث خطأ أثناء تحميل الإحصائيات.", true);
+            } finally {
+                refreshButton.disabled = false;
+            }
+        }
+
+        document.getElementById("filterGroup").addEventListener("click", (e) => {
+            const btn = e.target.closest(".filter-btn");
+            if (!btn) return;
+
+            document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+
+            selectedDays = Number(btn.dataset.days);
+            loadAnalytics();
+        });
+
+        document.getElementById("backButton").addEventListener("click", () => {
+            window.location.href = "admin.html";
+        });
+
+        refreshButton.addEventListener("click", loadAnalytics);
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+
+            try {
+                const userDoc = await getDoc(doc(db, "users", user.uid));
+                if (!userDoc.exists() || userDoc.data().role !== "admin") {
+                    showStatus("ليس لديك صلاحية الوصول إلى هذه الصفحة.", true);
+                    setTimeout(() => { window.location.href = "login.html"; }, 2000);
+                    return;
+                }
+                await loadAnalytics();
+            } catch (error) {
+                showStatus("تعذر التحقق من صلاحيات الحساب.", true);
+            }
+        });
+    </script>
+</body>
+</html>
