@@ -286,11 +286,16 @@
                 display:flex;
                 align-items:center;
                 justify-content:center;
-                border-radius:12px;
+                border-radius:50%;
                 background:#D6AD45;
-                color:#073B3A;
-                font-size:23px;
-                font-weight:700;
+                padding:2px;
+                overflow:hidden;
+            }
+
+            .oud-pwa-logo img {
+                width:100%;
+                height:100%;
+                display:block;
             }
 
             .oud-pwa-text {
@@ -389,7 +394,7 @@
                وصول أسرع إلى الحملات ومشاركاتك من الشاشة الرئيسية.`;
 
         banner.innerHTML = `
-            <div class="oud-pwa-logo" aria-hidden="true">ع</div>
+            <div class="oud-pwa-logo" aria-hidden="true"><img src="/images/logo.png" alt=""></div>
             <div class="oud-pwa-text">${text}</div>
             ${mode === "ios" ? "" : '<button type="button" class="oud-pwa-install">تثبيت</button>'}
             <button type="button" class="oud-pwa-close" aria-label="إغلاق">×</button>
