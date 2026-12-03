@@ -42,7 +42,8 @@ from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
    هذا المفتاح عام وليس سرًّا.
 ===================================================== */
 
-const VAPID_KEY = "";
+const VAPID_KEY =
+    "BNJf4vb3gnPj8xtg1orI0-T0RL1Z4S7R0zItvBK3pze9CBHna22eBGb9hPpsKuFTst7Jr6SFUTQnLdy6QUS7TwQ";
 
 
 const SW_URL = "/firebase-messaging-sw.js";
