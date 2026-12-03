@@ -85,7 +85,7 @@ self.addEventListener("notificationclick", (event) => {
 // 2. Offline page
 // ================================
 
-const CACHE_NAME = "oud-offline-v1";
+const CACHE_NAME = "oud-offline-v2";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", event => {
