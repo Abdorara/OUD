@@ -189,6 +189,27 @@ service cloud.firestore {
 
 
     /* =====================================
+       NOTIFICATION DEVICES (إشعارات الحملات)
+       نفس القاعدة المضافة في Firebase Console
+    ===================================== */
+
+    match /notificationDevices/{deviceId} {
+
+      allow create, update:
+        if deviceId.size() == 64
+        && request.resource.data.keys().hasOnly(["token", "platform", "createdAt"])
+        && request.resource.data.token is string
+        && request.resource.data.token.size() < 400
+        && request.resource.data.platform in ["android", "ios", "desktop", "unknown"]
+        && request.resource.data.createdAt == request.time;
+
+      allow read, delete:
+        if isAdmin();
+
+    }
+
+
+    /* =====================================
        NOTIFICATIONS
     ===================================== */
 
