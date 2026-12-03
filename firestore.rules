@@ -189,6 +189,41 @@ service cloud.firestore {
 
 
     /* =====================================
+       PUSH TOKENS (إشعارات الحملات الجديدة)
+    ===================================== */
+
+    match /pushTokens/{tokenId} {
+
+      /*
+        أي زائر (متطوع أو ضيف) يستطيع تسجيل جهازه
+        لاستقبال إشعارات الحملات الجديدة.
+        لا أحد يستطيع قراءة الرموز من المتصفح؛
+        الخادم وحده يقرؤها لإرسال الإشعارات.
+      */
+
+      allow create, update:
+        if tokenId.size() <= 400
+        && request.resource.data.keys()
+             .hasOnly(["token", "userId", "updatedAt"])
+        && request.resource.data.token == tokenId
+        && request.resource.data.updatedAt == request.time
+        && (
+          request.resource.data.userId == null
+          || (
+            request.auth != null
+            && request.resource.data.userId
+               == request.auth.uid
+          )
+        );
+
+
+      allow read, delete:
+        if false;
+
+    }
+
+
+    /* =====================================
        NOTIFICATIONS
     ===================================== */
 

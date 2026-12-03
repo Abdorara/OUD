@@ -19,6 +19,12 @@ const {
 
 const { Resend } = require("resend");
 
+const {
+    onDocumentWritten
+} = require("firebase-functions/v2/firestore");
+
+const { getMessaging } = require("firebase-admin/messaging");
+
 initializeApp();
 
 const db = getFirestore();
@@ -382,3 +388,172 @@ exports.publicVolunteerDirectory = onRequest(
     }
   }
 );
+
+
+/* =====================================================
+   إشعار "حملة جديدة"
+   -----------------------------------------------------
+   يعمل تلقائيًا عند نشر حملة: سواء أُنشئت مباشرة بحالة
+   "منشورة"، أو تحولت من "مسودة" إلى "منشورة".
+   كل حملة تُرسل إشعارها مرة واحدة فقط (حتى لو أُعيد نشرها).
+===================================================== */
+
+const SITE_URL = "https://oud-platform-613fe.web.app";
+
+// الرموز التي لم تعد صالحة (حُذف التطبيق أو أُلغي الإذن)
+const DEAD_TOKEN_ERRORS = new Set([
+  "messaging/registration-token-not-registered",
+  "messaging/invalid-registration-token",
+]);
+
+exports.notifyNewCampaign = onDocumentWritten(
+  {
+    document: "campaigns/{campaignId}",
+    // يجب أن تكون نفس منطقة قاعدة Firestore
+    region: "europe-southwest1",
+    maxInstances: 3,
+  },
+  async (event) => {
+    const before = event.data && event.data.before;
+    const after = event.data && event.data.after;
+
+    if (!after || !after.exists) return;
+
+    const campaign = after.data();
+    const wasPublished =
+      Boolean(before && before.exists) &&
+      before.data().status === "published";
+
+    // نهتم فقط بلحظة النشر
+    if (campaign.status !== "published" || wasPublished) return;
+    if (campaign.pushStatus) return;
+
+    const campaignId = event.params.campaignId;
+    const campaignRef = after.ref;
+
+    // حجز الإرسال حتى لا يُرسل الإشعار مرتين
+    const claimed = await db.runTransaction(async (transaction) => {
+      const fresh = await transaction.get(campaignRef);
+
+      if (!fresh.exists) return false;
+
+      const data = fresh.data();
+
+      if (data.status !== "published" || data.pushStatus) return false;
+
+      transaction.update(campaignRef, {
+        pushStatus: "sending",
+        pushStartedAt: FieldValue.serverTimestamp(),
+      });
+
+      return true;
+    });
+
+    if (!claimed) return;
+
+    try {
+      const tokensSnapshot = await db.collection("pushTokens").get();
+      const tokens = tokensSnapshot.docs.map((tokenDoc) => tokenDoc.id);
+
+      if (tokens.length === 0) {
+        await campaignRef.update({
+          pushStatus: "no-subscribers",
+          pushSentAt: FieldValue.serverTimestamp(),
+        });
+        return;
+      }
+
+      const link =
+        `${SITE_URL}/pages/campaign.html?id=${encodeURIComponent(campaignId)}`;
+
+      const title = "📢 حملة جديدة في منصة عُضد";
+
+      const body = shorten(
+        [
+          campaign.title,
+          campaign.wilaya,
+          campaign.date,
+        ]
+          .map((part) => String(part || "").trim())
+          .filter(Boolean)
+          .join(" • ") || "اكتشف الحملة وسجّل مشاركتك.",
+        180
+      );
+
+      let successCount = 0;
+      let failureCount = 0;
+      const deadTokens = [];
+
+      // حد Firebase: 500 جهاز في كل دفعة
+      for (let i = 0; i < tokens.length; i += 500) {
+        const chunk = tokens.slice(i, i + 500);
+
+        const response = await getMessaging().sendEachForMulticast({
+          tokens: chunk,
+          notification: { title, body },
+          data: {
+            type: "new-campaign",
+            campaignId: String(campaignId),
+            link,
+          },
+          webpush: {
+            notification: {
+              dir: "rtl",
+              lang: "ar",
+              tag: `campaign-${campaignId}`,
+            },
+            fcmOptions: { link },
+          },
+        });
+
+        successCount += response.successCount;
+        failureCount += response.failureCount;
+
+        response.responses.forEach((result, index) => {
+          if (
+            !result.success &&
+            result.error &&
+            DEAD_TOKEN_ERRORS.has(result.error.code)
+          ) {
+            deadTokens.push(chunk[index]);
+          }
+        });
+      }
+
+      // تنظيف الرموز الميتة
+      for (let i = 0; i < deadTokens.length; i += 400) {
+        const batch = db.batch();
+
+        deadTokens.slice(i, i + 400).forEach((token) => {
+          batch.delete(db.doc(`pushTokens/${token}`));
+        });
+
+        await batch.commit();
+      }
+
+      await campaignRef.update({
+        pushStatus: "sent",
+        pushSentAt: FieldValue.serverTimestamp(),
+        pushSuccessCount: successCount,
+        pushFailureCount: failureCount,
+      });
+    } catch (error) {
+      console.error("New campaign notification failed:", error);
+
+      await campaignRef
+        .update({
+          pushStatus: "failed",
+          pushError: String(error.message || error).slice(0, 500),
+        })
+        .catch(() => {});
+    }
+  }
+);
+
+function shorten(text, maxLength) {
+  const value = String(text || "");
+
+  return value.length > maxLength
+    ? `${value.slice(0, maxLength - 1)}…`
+    : value;
+}
