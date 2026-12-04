@@ -1974,6 +1974,42 @@ async function loadCampaign() {
         );
 
 
+        /*
+         * الحملة حُذفت أو أُلغي نشرها:
+         * قواعد Firestore ترفض قراءتها
+         */
+
+        if (
+            error &&
+            error.code === "permission-denied"
+        ) {
+
+            container.innerHTML = `
+
+                <h2>
+                    هذه الحملة لم تعد متاحة
+                </h2>
+
+                <p>
+                    ربما أُلغيت الحملة أو أُوقف نشرها.
+                    يمكنك الاطلاع على الحملات المتاحة حاليًا.
+                </p>
+
+                <a
+                    href="/#campaigns"
+                    class="register-button"
+                    style="display:inline-block;text-decoration:none;margin-top:12px;"
+                >
+                    عرض الحملات المتاحة
+                </a>
+
+            `;
+
+            return;
+
+        }
+
+
         container.innerHTML = `
 
             <h2 class="error">
