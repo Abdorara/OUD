@@ -26,39 +26,65 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
+// ================================
+// شكل إشعار الحملة (مع زر التسجيل)
+// ================================
+
+// يقبل فقط روابط موقع المنصة نفسه
+function oudSafeUrl(value, fallback = "/") {
+    try {
+        const url = new URL(value || fallback, self.location.origin);
+        return url.origin === self.location.origin ? url.href : new URL(fallback, self.location.origin).href;
+    } catch (error) {
+        return new URL(fallback, self.location.origin).href;
+    }
+}
+
+function oudNotificationOptions(data = {}) {
+    const url = oudSafeUrl(data.url);
+    const registerUrl = data.registerUrl ? oudSafeUrl(data.registerUrl, url) : "";
+
+    return {
+        body: data.body || "تم نشر حملة تطوعية جديدة",
+        icon: "/icons/icon-192.png",
+        badge: "/icons/icon-192.png",
+        dir: "rtl",
+        lang: "ar",
+        tag: data.campaignId ? `campaign-${data.campaignId}` : "oud-campaign",
+        // الأزرار تظهر على Android والحاسوب (لا يدعمها iPhone)
+        actions: registerUrl
+            ? [
+                { action: "register", title: "✍️ سجّل الآن" },
+                { action: "open", title: "عرض الحملة" }
+            ]
+            : [],
+        data: { url, registerUrl }
+    };
+}
+
 // استقبال الإشعارات عندما يكون التطبيق في الخلفية.
 messaging.onBackgroundMessage((payload) => {
 
-    const title =
-        payload.data?.title || "منصة عُضد";
-
-    const options = {
-        body:
-            payload.data?.body || "تم نشر حملة تطوعية جديدة",
-
-        icon: "/icons/icon-192.png",
-        badge: "/icons/icon-192.png",
-
-        data: {
-            url: payload.data?.url || "/"
-        }
-    };
+    const data = payload.data || {};
 
     return self.registration.showNotification(
-        title,
-        options
+        data.title || "منصة عُضد",
+        oudNotificationOptions(data)
     );
 });
 
-// فتح الصفحة المرتبطة بالإشعار عند الضغط عليه.
+// الضغط على الإشعار أو على أحد أزراره.
 self.addEventListener("notificationclick", (event) => {
 
     event.notification.close();
 
-    const targetUrl = new URL(
-        event.notification.data?.url || "/",
-        self.location.origin
-    ).href;
+    const data = event.notification.data || {};
+
+    // زر "سجّل الآن" يفتح الحملة ونموذج التسجيل مفتوح مباشرة
+    const targetUrl =
+        event.action === "register" && data.registerUrl
+            ? data.registerUrl
+            : oudSafeUrl(data.url);
 
     event.waitUntil((async () => {
 
@@ -69,10 +95,16 @@ self.addEventListener("notificationclick", (event) => {
 
         for (const client of windowClients) {
 
-            if (new URL(client.url).origin === self.location.origin) {
+            if (new URL(client.url).origin !== self.location.origin) {
+                continue;
+            }
 
-                await client.navigate(targetUrl);
-                return client.focus();
+            try {
+                const navigated = await client.navigate(targetUrl);
+                return (navigated || client).focus();
+            } catch (error) {
+                // صفحة لا يتحكم فيها الـ service worker: نفتح نافذة جديدة
+                break;
             }
         }
 

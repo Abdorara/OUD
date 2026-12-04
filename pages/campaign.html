@@ -1940,6 +1940,33 @@ async function loadCampaign() {
         );
 
 
+        /*
+         * قادم من زر "سجّل الآن" في الإشعار:
+         * نفتح خيارات التسجيل مباشرة
+         */
+
+        if (
+            urlParams.get("register") === "1"
+        ) {
+
+            registerButton.click();
+
+            registrationBox.scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+
+            urlParams.delete("register");
+
+            history.replaceState(
+                null,
+                "",
+                `${location.pathname}?${urlParams.toString()}`
+            );
+
+        }
+
+
     } catch (error) {
 
         console.error(

@@ -23,54 +23,85 @@ firebase.initializeApp({
 // Initialize Firebase Messaging
 const messaging = firebase.messaging();
 
-// Handle background notifications
-messaging.onBackgroundMessage((payload) => {
-  console.log(
-    "[OUD] Background message received:",
-    payload
-  );
-
-  const title =
-    payload.notification?.title ||
-    payload.data?.title ||
-    "منصة عُضد";
-
-  const options = {
-    body:
-      payload.notification?.body ||
-      payload.data?.body ||
-      "لديك إشعار جديد",
-    icon: "/icons/icon-192.png",
-    badge: "/icons/icon-192.png",
-    data: {
-      url: payload.data?.url || "/"
+// يقبل فقط روابط موقع المنصة نفسه
+function oudSafeUrl(value, fallback = "/") {
+    try {
+        const url = new URL(value || fallback, self.location.origin);
+        return url.origin === self.location.origin ? url.href : new URL(fallback, self.location.origin).href;
+    } catch (error) {
+        return new URL(fallback, self.location.origin).href;
     }
-  };
+}
 
-  return self.registration.showNotification(
-    title,
-    options
-  );
+function oudNotificationOptions(data = {}) {
+    const url = oudSafeUrl(data.url);
+    const registerUrl = data.registerUrl ? oudSafeUrl(data.registerUrl, url) : "";
+
+    return {
+        body: data.body || "تم نشر حملة تطوعية جديدة",
+        icon: "/icons/icon-192.png",
+        badge: "/icons/icon-192.png",
+        dir: "rtl",
+        lang: "ar",
+        tag: data.campaignId ? `campaign-${data.campaignId}` : "oud-campaign",
+        // الأزرار تظهر على Android والحاسوب (لا يدعمها iPhone)
+        actions: registerUrl
+            ? [
+                { action: "register", title: "✍️ سجّل الآن" },
+                { action: "open", title: "عرض الحملة" }
+            ]
+            : [],
+        data: { url, registerUrl }
+    };
+}
+
+// استقبال الإشعارات عندما يكون التطبيق في الخلفية.
+messaging.onBackgroundMessage((payload) => {
+
+    const data = payload.data || {};
+
+    return self.registration.showNotification(
+        data.title || "منصة عُضد",
+        oudNotificationOptions(data)
+    );
 });
 
-// Open the related page when notification is clicked
+// الضغط على الإشعار أو على أحد أزراره.
 self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
 
-  const url = event.notification.data?.url || "/";
+    event.notification.close();
 
-  event.waitUntil(
-    clients.matchAll({
-      type: "window",
-      includeUncontrolled: true
-    }).then((windowClients) => {
-      for (const client of windowClients) {
-        if ("focus" in client) {
-          return client.navigate(url).then(() => client.focus());
+    const data = event.notification.data || {};
+
+    // زر "سجّل الآن" يفتح الحملة ونموذج التسجيل مفتوح مباشرة
+    const targetUrl =
+        event.action === "register" && data.registerUrl
+            ? data.registerUrl
+            : oudSafeUrl(data.url);
+
+    event.waitUntil((async () => {
+
+        const windowClients = await clients.matchAll({
+            type: "window",
+            includeUncontrolled: true
+        });
+
+        for (const client of windowClients) {
+
+            if (new URL(client.url).origin !== self.location.origin) {
+                continue;
+            }
+
+            try {
+                const navigated = await client.navigate(targetUrl);
+                return (navigated || client).focus();
+            } catch (error) {
+                // صفحة لا يتحكم فيها الـ service worker: نفتح نافذة جديدة
+                break;
+            }
         }
-      }
 
-      return clients.openWindow(url);
-    })
-  );
+        return clients.openWindow(targetUrl);
+
+    })());
 });
