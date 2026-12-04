@@ -914,7 +914,7 @@ nav a.login-btn {
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     
 
-<script src="/js/pwa.js?v=5" defer></script>
+<script src="/js/pwa.js?v=6" defer></script>
 
 </head>
 
@@ -4382,7 +4382,85 @@ async function loadPublicVolunteers() {
        START
     ===================================================== */
 
-    loadCampaigns();
+    /* =====================================================
+       فتح حملة من رابط الإشعار
+       /?register=ID  → نافذة التسجيل مباشرة
+       /?campaign=ID  → تفاصيل الحملة
+    ===================================================== */
+
+    async function openCampaignFromLink() {
+
+        const params =
+            new URLSearchParams(location.search);
+
+        const registerId =
+            params.get("register");
+
+        const detailsId =
+            params.get("campaign");
+
+        const campaignId =
+            registerId || detailsId;
+
+        if (!campaignId) {
+            return;
+        }
+
+
+        // تنظيف الرابط حتى لا تُفتح النافذة مرة أخرى عند التحديث
+        params.delete("register");
+        params.delete("campaign");
+
+        const rest =
+            params.toString();
+
+        history.replaceState(
+            null,
+            "",
+            location.pathname + (rest ? `?${rest}` : "")
+        );
+
+
+        // تعذر تحميل الحملات: رسالة الخطأ ظاهرة أصلًا
+        if (!campaigns.length) {
+            return;
+        }
+
+
+        if (
+            !campaigns.some(item => item.id === campaignId)
+        ) {
+
+            showMessage(
+                "warning",
+                "الحملة غير متاحة",
+                "هذه الحملة لم تعد متاحة. يمكنك الاطلاع على الحملات المتاحة حاليًا."
+            );
+
+            return;
+
+        }
+
+
+        if (registerId) {
+
+            await window.openRegistration(campaignId);
+
+        } else {
+
+            window.showDetails(campaignId);
+
+        }
+
+    }
+
+
+    loadCampaigns()
+        .then(openCampaignFromLink)
+        .catch(error => {
+            console.error("OUD notification link:", error);
+        });
+
     loadPublicVolunteers();
 
 </script>

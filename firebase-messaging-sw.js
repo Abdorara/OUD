@@ -51,7 +51,7 @@ function oudNotificationOptions(data = {}) {
                 { action: "open", title: "عرض الحملة" }
             ]
             : [],
-        data: { url, registerUrl }
+        data: { url, registerUrl, campaignId: data.campaignId || "" }
     };
 }
 
@@ -73,11 +73,28 @@ self.addEventListener("notificationclick", (event) => {
 
     const data = event.notification.data || {};
 
-    // زر "سجّل الآن" يفتح الحملة ونموذج التسجيل مفتوح مباشرة
-    const targetUrl =
-        event.action === "register" && data.registerUrl
-            ? data.registerUrl
-            : oudSafeUrl(data.url);
+    // رقم الحملة: من الإشعار نفسه، أو من رابطها في الإشعارات الأقدم
+    let campaignId = data.campaignId || "";
+
+    if (!campaignId) {
+        try {
+            campaignId = new URL(
+                data.registerUrl || data.url || "",
+                self.location.origin
+            ).searchParams.get("id") || "";
+        } catch (error) {
+            campaignId = "";
+        }
+    }
+
+    // "سجّل الآن" ← نافذة التسجيل في الصفحة الرئيسية
+    // الضغط على الإشعار أو "عرض الحملة" ← تفاصيل الحملة
+    const targetUrl = campaignId
+        ? new URL(
+            `/?${event.action === "register" ? "register" : "campaign"}=${encodeURIComponent(campaignId)}`,
+            self.location.origin
+        ).href
+        : oudSafeUrl(data.url);
 
     event.waitUntil((async () => {
 

@@ -222,7 +222,8 @@
                 actions,
                 data: {
                     url: data.url || "/",
-                    registerUrl: data.registerUrl || ""
+                    registerUrl: data.registerUrl || "",
+                    campaignId: data.campaignId || ""
                 }
             });
         });
