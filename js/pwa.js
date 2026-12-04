@@ -197,6 +197,47 @@
             });
     }
 
+    // عرض إشعار الحملة (بأزراره) حتى عندما يكون التطبيق مفتوحًا
+    async function listenForegroundNotifications() {
+        const firebase = await import("/js/firebase.js");
+
+        await firebase.listenToOudNotifications(async payload => {
+            const data = payload.data || {};
+            const registration = await navigator.serviceWorker.ready;
+
+            const actions = data.registerUrl
+                ? [
+                    { action: "register", title: "✍️ سجّل الآن" },
+                    { action: "open", title: "عرض الحملة" }
+                ]
+                : [];
+
+            await registration.showNotification(data.title || "منصة عُضد", {
+                body: data.body || "تم نشر حملة تطوعية جديدة",
+                icon: "/icons/icon-192.png",
+                badge: "/icons/icon-192.png",
+                dir: "rtl",
+                lang: "ar",
+                tag: data.campaignId ? `campaign-${data.campaignId}` : "oud-campaign",
+                actions,
+                data: {
+                    url: data.url || "/",
+                    registerUrl: data.registerUrl || ""
+                }
+            });
+        });
+    }
+
+    if (
+        "Notification" in window &&
+        "serviceWorker" in navigator &&
+        Notification.permission === "granted"
+    ) {
+        listenForegroundNotifications().catch(error => {
+            console.warn("OUD foreground notifications:", error);
+        });
+    }
+
    if (
     isInstalled &&
     "Notification" in window
